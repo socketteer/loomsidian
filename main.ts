@@ -1251,20 +1251,26 @@ export default class LoomPlugin extends Plugin {
 	await this.generate(file, state.nodes[state.current].parentId);
   }
 
+  getPrependFromFrontmatter(file: TFile): string | null {
+    const cache = this.app.metadataCache.getFileCache(file);
+    const value = cache?.frontmatter?.prepend ?? cache?.frontmatter?.['loom-prepend'];
+    return value !== undefined && value !== null ? String(value) : null;
+  }
+
   async generate(file: TFile, rootNode: string | null) {
 	// show the "Generating..." indicator in the status bar
 	this.statusBarItem.style.display = "inline-flex";
 
     const state = this.state[file.path];
-	
+
 	this.state[file.path].generating = rootNode;
 
 	// show the "Generating..." indicator in the loom view
 	this.renderLoomViews();
 
-    let prompt = `${this.settings.prepend}${this.fullText(file, rootNode)}`;
+    const prepend = this.getPrependFromFrontmatter(file) ?? this.settings.prepend;
+    let prompt = `${prepend}${this.fullText(file, rootNode)}`;
 
-	
     // remove a trailing space if there is one
     // store whether there was, so it can be added back post-completion
     const trailingSpace = prompt.match(/\s+$/);
